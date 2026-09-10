@@ -1,155 +1,58 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import Filters from "./components/filters";
 import UserCard from "./components/userCard";
-import { fetchUsers, updateUserAvailability } from "./services/api";
+import { useUsers } from "./hooks/useUsers";
 
 function App() {
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadAgentsError, setloadAgentsError] = useState("");
-  const [toggleNotification, setToggleNotification] = useState(null);
+  const { data: users = [], isPending, isError, error } = useUsers();
 
-  useEffect(() => {
-    async function loadData() {
-      try {
-        setLoading(true);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("todos");
 
-        const usersData = await fetchUsers();
-
-        setUsers(usersData);
-      } catch (err) {
-        setloadAgentsError(
-          err instanceof Error
-            ? err.message
-            : "Erro ao carregar dados"
-        );
-
-        setUsers([]);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadData();
-  }, []);
+  const loadAgentsError = isError
+    ? error instanceof Error
+      ? error.message
+      : "Erro ao carregar dados"
+    : "";
 
   const availableCount = users.filter(
     user => user.available === "AVAILABLE"
   ).length;
 
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("todos");
+  const filteredUsers = users
+    .filter(user => {
+      const matchSearch =
+        user.name
+          .toLowerCase()
+          .includes(search.toLowerCase()) ||
+        user.profile
+          .toLowerCase()
+          .includes(search.toLowerCase());
 
-  async function toggleUserAvailability(user) {
-    if (!user) {
-      return;
-    }
+      if (!matchSearch) {
+        return false;
+      }
 
-    const previousAvailability = user.available;
+      if (filter === "disponivel") {
+        return user.available === "AVAILABLE";
+      }
 
-    const newAvailability =
-      user.available === "AVAILABLE"
-        ? "UNAVAILABLE"
-        : "AVAILABLE";
+      if (filter === "indisponivel") {
+        return user.available === "UNAVAILABLE";
+      }
 
-    setUsers(prevUsers =>
-      prevUsers.map(item =>
-        item.id === user.id
-          ? {
-              ...item,
-              available: newAvailability,
-              since:
-                newAvailability === "AVAILABLE"
-                  ? new Date().toLocaleTimeString("pt-BR", {
-                      hour: "2-digit",
-                      minute: "2-digit"
-                    })
-                  : null
-            }
-          : item
-      )
-    );
+      return true;
+    })
+    .sort((a, b) => {
+      const getPriority = user => {
+        if (user.isOwner) return 0;
+        if (user.profile === "Administrador") return 1;
+        return 2;
+      };
 
-    try {
-      await updateUserAvailability(
-        user.userId,
-        newAvailability
-      );
-
-      setToggleNotification({
-        type: "success",
-        message: "Status atualizado com sucesso.",
-        description:
-          newAvailability === "AVAILABLE"
-            ? "O colaborador está disponível agora."
-            : "O colaborador está indisponível agora."
-      });
-
-      setTimeout(() => {
-        setToggleNotification(null);
-      }, 5000);
-
-    } catch (err) {
-      console.error("Erro ao atualizar status:", err);
-
-      setUsers(prevUsers =>
-        prevUsers.map(item =>
-          item.id === user.id
-            ? {
-                ...item,
-                available: previousAvailability,
-                since: user.since || null
-              }
-            : item
-        )
-      );
-
-      setToggleNotification({
-        type: "error",
-        message: "Não foi possível atualizar o status.",
-        description: "Tente novamente em alguns instantes."
-      });
-
-      setTimeout(() => {
-        setToggleNotification(null);
-      }, 5000);
-    }
-  }
-
-const filteredUsers = users
-  .filter(user => {
-    const matchSearch =
-      user.name
-        .toLowerCase()
-        .includes(search.toLowerCase()) ||
-      user.profile
-        .toLowerCase()
-        .includes(search.toLowerCase());
-
-    if (!matchSearch) {
-      return false;
-    }
-
-    if (filter === "disponivel") {
-      return user.available === "AVAILABLE";
-    }
-
-    if (filter === "indisponivel") {
-      return user.available === "UNAVAILABLE";
-    }
-
-    return true;
-  })
-  .sort((a, b) => {
-    const getPriority = user => {
-      if (user.isOwner) return 0;
-      if (user.profile === "Administrador") return 1;
-      return 2;
-    };
-
-    return getPriority(a) - getPriority(b);
-  });
+      return getPriority(a) - getPriority(b);
+    });
 
   return (
     <main
@@ -188,7 +91,7 @@ const filteredUsers = users
         setFilter={setFilter}
       />
 
-      {loading ? (
+      {isPending ? (
         <div
           className="
             rounded-xl
@@ -244,74 +147,8 @@ const filteredUsers = users
             <UserCard
               key={user.id}
               user={user}
-              onToggle={() => toggleUserAvailability(user)}
             />
           ))}
-        </div>
-      )}
-
-      {toggleNotification && (
-        <div
-          className={`
-            fixed
-            bottom-6
-            right-6
-            z-50
-            w-[360px]
-            overflow-hidden
-            rounded-xl
-            px-5
-            py-4
-            text-white
-            shadow-xl
-            ${
-              toggleNotification.type === "success"
-                ? "bg-green-500"
-                : "bg-red-500"
-            }
-          `}
-        >
-          <div className="flex items-start gap-3">
-            <div
-              className="
-                flex
-                h-8
-                w-8
-                shrink-0
-                items-center
-                justify-center
-                rounded-full
-                bg-white/20
-                text-sm
-                font-bold
-              "
-            >
-              {toggleNotification.type === "success" ? "✓" : "!"}
-            </div>
-
-            <div className="min-w-0">
-              <p className="text-sm font-semibold">
-                {toggleNotification.message}
-              </p>
-
-              <p className="mt-1 text-xs text-white/80">
-                {toggleNotification.description}
-              </p>
-            </div>
-          </div>
-
-          <div
-            className="
-              absolute
-              bottom-0
-              left-0
-              h-1
-              w-full
-              origin-left
-              animate-[shrink_5s_linear_forwards]
-              bg-white/40
-            "
-          />
         </div>
       )}
     </main>

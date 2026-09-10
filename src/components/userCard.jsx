@@ -1,36 +1,105 @@
-import React from "react";
+import { useToggleAvailability } from "../hooks/useToggleAvailability";
+import { useNotification } from "../context/notificationContext";
 
-const UserCard = ({ user, onToggle }) => {
+const OPTIONS = [
+  { value: "AVAILABLE", label: "Disponível" },
+  { value: "UNAVAILABLE", label: "Indisponível" }
+];
+
+function Spinner() {
+  return (
+    <svg
+      className="h-3.5 w-3.5 animate-spin"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle
+        className="opacity-25"
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="4"
+      />
+      <path
+        className="opacity-75"
+        fill="currentColor"
+        d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z"
+      />
+    </svg>
+  );
+}
+
+const UserCard = ({ user }) => {
   const isAvailable = user.available === "AVAILABLE";
+
+  const toggle = useToggleAvailability();
+  const { notify } = useNotification();
+
+  const pendingTarget = toggle.isPending
+    ? toggle.variables?.newAvailability
+    : null;
+
+  function setAvailability(newAvailability) {
+    if (newAvailability === user.available || toggle.isPending) {
+      return;
+    }
+
+    toggle.mutate(
+      { user, newAvailability },
+      {
+        onSuccess: () => {
+          notify({
+            type: "success",
+            message: "Status atualizado com sucesso.",
+            description:
+              newAvailability === "AVAILABLE"
+                ? "O colaborador está disponível agora."
+                : "O colaborador está indisponível agora."
+          });
+        },
+        onError: err => {
+          console.error("Erro ao atualizar status:", err);
+
+          notify({
+            type: "error",
+            message: "Não foi possível atualizar o status.",
+            description: "Tente novamente em alguns instantes."
+          });
+        }
+      }
+    );
+  }
 
   return (
     <div
       className="
-      flex
-      items-center
-      justify-between
-      py-3
-      border-b
-      border-gray-100
+        flex
+        items-center
+        justify-between
+        py-3
+        border-b
+        border-gray-100
       "
     >
       <div
         className="
-        flex
-        items-center
-        gap-4
+          flex
+          items-center
+          gap-4
         "
       >
         <div
           className="
-          w-10.5
-          h-10.5
-          rounded-full
-          flex
-          items-center
-          justify-center
-          text-white
-          font-bold
+            w-10.5
+            h-10.5
+            rounded-full
+            flex
+            items-center
+            justify-center
+            text-white
+            font-bold
           "
           style={{
             background: user.color
@@ -46,9 +115,9 @@ const UserCard = ({ user, onToggle }) => {
         <div>
           <h3
             className="
-            text-sm
-            font-semibold
-            text-gray-900
+              text-sm
+              font-semibold
+              text-gray-900
             "
           >
             {user.name}
@@ -56,8 +125,8 @@ const UserCard = ({ user, onToggle }) => {
 
           <p
             className="
-            text-[12.5px]
-            text-gray-500
+              text-[12.5px]
+              text-gray-500
             "
           >
             {user.profile}
@@ -67,89 +136,120 @@ const UserCard = ({ user, onToggle }) => {
 
       <div
         className="
-        flex
-        items-center
-        gap-4
+          flex
+          items-center
+          gap-4
         "
       >
-        {isAvailable && (
+{/*         {isAvailable && !toggle.isPending && (
           <span
             className="
-            text-sm
-            text-gray-400
+              text-sm
+              text-gray-400
             "
           >
             desde 09:04
           </span>
+        )} */}
+
+        {toggle.isError && (
+          <div
+            className="
+              flex
+              items-center
+              gap-2
+              text-xs
+              text-red-600
+            "
+          >
+            <span>Falha ao atualizar</span>
+
+            <button
+              type="button"
+              onClick={() => toggle.mutate(toggle.variables)}
+              className="
+                font-semibold
+                underline
+                cursor-pointer
+              "
+            >
+              tentar de novo
+            </button>
+          </div>
         )}
 
-        <span
-          className={`
-          flex
-          items-center
-          gap-2
-          px-3
-          py-1.5
-          rounded-full
-          text-sm
-          font-medium
-          ${
-            isAvailable
-              ? "bg-green-50 text-green-700"
-              : "bg-gray-100 text-gray-600"
-          }
-          `}
-        >
-          <span
-            className="
-            w-2
-            h-2
+        <div
+          role="group"
+          aria-label={`Disponibilidade de ${user.name}`}
+          className="
+            inline-flex
+            items-center
             rounded-full
-            bg-current
-            "
-          />
-
-          {isAvailable
-            ? "Disponível"
-            : "Indisponível"}
-        </span>
-
-        <button
-          type="button"
-          onClick={onToggle}
-          className="cursor-pointer"
-          aria-label={`Alternar disponibilidade de ${user.name}`}
+            border
+            border-gray-200
+            bg-gray-50
+            p-0.5
+          "
         >
-          <div
-            className={`
-            w-14
-            h-8
-            rounded-full
-            p-1
-            transition
-            ${
-              isAvailable
-                ? "bg-indigo-600"
-                : "bg-gray-300"
-            }
-            `}
-          >
-            <div
-              className={`
-              w-6
-              h-6
-              bg-white
-              rounded-full
-              transition-transform
-              ${
-                isAvailable
-                  ? "translate-x-6"
-                  : "translate-x-0"
-              }
-              `}
-            />
-          </div>
-        </button>
+          {OPTIONS.map(option => {
+            const active = user.available === option.value;
+            const loading = pendingTarget === option.value;
+
+            return (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setAvailability(option.value)}
+                disabled={toggle.isPending}
+                aria-pressed={active}
+                className={`
+                  flex
+                  items-center
+                  gap-1.5
+                  rounded-full
+                  px-3
+                  py-1.5
+                  text-xs
+                  font-medium
+                  transition
+                  ${
+                    active
+                      ? option.value === "AVAILABLE"
+                        ? "bg-green-600 text-white font-semibold shadow-sm"
+                        : "bg-red-600 text-white font-semibold shadow-sm"
+                      : "text-gray-400 hover:text-gray-600"
+                  }
+                  ${
+                    toggle.isPending
+                      ? "cursor-not-allowed"
+                      : "cursor-pointer"
+                  }
+                `}
+              >
+                {loading ? (
+                  <Spinner />
+                ) : (
+                  <span
+                    className={`
+                      h-2
+                      w-2
+                      rounded-full
+                      ${
+                        active
+                          ? "bg-white"
+                          : option.value === "AVAILABLE"
+                            ? "bg-green-500 opacity-40"
+                            : "bg-red-500 opacity-40"
+                      }
+                    `}
+                  />
+                )}
+
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
