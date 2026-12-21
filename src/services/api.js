@@ -25,7 +25,8 @@ function normalizeUser(user) {
     available: user.available || user.availability,
     isOwner: user.isOwner === true,
     since: user.since || null,
-    color: user.color || "#3E7BD6"
+    color: user.color || "#3E7BD6",
+    updatedAt: user.updatedAt || null
   };
 }
 

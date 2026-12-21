@@ -41,6 +41,26 @@ export function useToggleAvailability() {
       return { previousUsers };
     },
 
+    onSuccess: (response, { user }) => {
+      // A resposta do PUT traz o registro já atualizado, com o updatedAt novo.
+      // Ele fica valendo até a lista da WTS (que tem cache) alcançar.
+      if (!response?.updatedAt) {
+        return;
+      }
+
+      queryClient.setQueryData(usersKey, (oldUsers = []) =>
+        oldUsers.map(item =>
+          item.id === user.id
+            ? {
+                ...item,
+                available: response.availability || item.available,
+                updatedAt: response.updatedAt
+              }
+            : item
+        )
+      );
+    },
+
     onError: (_err, { user }, context) => {
       // desfaz só o atendente que falhou, sem mexer em outros cliques
       const before = context?.previousUsers?.find(item => item.id === user.id);
@@ -53,10 +73,8 @@ export function useToggleAvailability() {
     },
 
     onSettled: () => {
-      // Quando o último PUT pendente termina (sucesso ou erro), busca o estado
-      // real da WTS. O teste de propagação mostrou que a WTS já devolve o valor
-      // novo logo após o PUT, então esse refetch confirma o clique em vez de
-      // desfazê-lo.
+      // Quando o último PUT pendente termina, recarrega a lista. Se a lista da
+      // WTS ainda vier do cache dela, o useUsers mantém o registro mais novo.
       if (queryClient.isMutating({ mutationKey: toggleAvailabilityKey }) === 1) {
         queryClient.invalidateQueries({ queryKey: usersKey });
       }
