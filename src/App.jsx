@@ -1,8 +1,32 @@
 import { useState } from "react";
 
 import Filters from "./components/filters";
-import UserCard from "./components/userCard";
+import UserCard, { ROW_GRID } from "./components/userCard";
 import { useUsers } from "./hooks/useUsers";
+
+function SummaryChip({ label, value, dotClass }) {
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5">
+      <span className={`h-2 w-2 rounded-full ${dotClass}`} />
+      <span className="text-sm font-semibold text-slate-800">{value}</span>
+      <span className="text-xs text-gray-500">{label}</span>
+    </div>
+  );
+}
+
+function SkeletonRow() {
+  return (
+    <div className={`${ROW_GRID} animate-pulse border-b border-gray-100 px-5 py-3.5 last:border-b-0`}>
+      <div className="flex items-center gap-3">
+        <div className="h-9 w-9 rounded-full bg-gray-100" />
+        <div className="h-3 w-40 rounded bg-gray-100" />
+      </div>
+      <div className="hidden h-3 w-20 rounded bg-gray-100 md:block" />
+      <div className="hidden h-3 w-24 rounded bg-gray-100 lg:block" />
+      <div className="ml-auto h-7 w-48 rounded-full bg-gray-100" />
+    </div>
+  );
+}
 
 function App() {
   const { data: users = [], isPending, isError, error } = useUsers();
@@ -10,38 +34,22 @@ function App() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("todos");
 
-  const loadAgentsError = isError
-    ? error instanceof Error
-      ? error.message
-      : "Erro ao carregar dados"
-    : "";
+  const canManageAll = users.some(user => user.viewerIsAdmin);
 
-  const availableCount = users.filter(
-    user => user.available === "AVAILABLE"
-  ).length;
+  const availableCount = users.filter(user => user.available === "AVAILABLE").length;
+  const unavailableCount = users.length - availableCount;
+
+  const term = search.trim().toLowerCase();
 
   const filteredUsers = users
     .filter(user => {
       const matchSearch =
-        user.name
-          .toLowerCase()
-          .includes(search.toLowerCase()) ||
-        user.profile
-          .toLowerCase()
-          .includes(search.toLowerCase());
+        user.name.toLowerCase().includes(term) ||
+        user.profile.toLowerCase().includes(term);
 
-      if (!matchSearch) {
-        return false;
-      }
-
-      if (filter === "disponivel") {
-        return user.available === "AVAILABLE";
-      }
-
-      if (filter === "indisponivel") {
-        return user.available === "UNAVAILABLE";
-      }
-
+      if (!matchSearch) return false;
+      if (filter === "disponivel") return user.available === "AVAILABLE";
+      if (filter === "indisponivel") return user.available === "UNAVAILABLE";
       return true;
     })
     .sort((a, b) => {
@@ -51,105 +59,74 @@ function App() {
         return 2;
       };
 
-      return getPriority(a) - getPriority(b);
+      return getPriority(a) - getPriority(b) || a.name.localeCompare(b.name, "pt-BR");
     });
 
   return (
-    <main
-      className="
-        max-w-[1180px]
-        mx-auto
-        px-8
-        py-8
-      "
-    >
-      <div className="mb-4">
-        <h1
-          className="
-            text-3xl
-            font-extrabold
-            text-slate-800
-          "
-        >
-          Status da equipe
-        </h1>
-
-        <p
-          className="
-            text-sm
-            text-gray-500
-          "
-        >
-          {availableCount} de {users.length} colaboradores disponíveis agora
-        </p>
-      </div>
-
-      <Filters
-        search={search}
-        setSearch={setSearch}
-        filter={filter}
-        setFilter={setFilter}
-      />
-
-      {isPending ? (
-        <div
-          className="
-            rounded-xl
-            border
-            border-gray-200
-            bg-white
-            px-6
-            py-8
-            text-center
-            text-sm
-            text-gray-600
-          "
-        >
-          Carregando dados...
+    <main className="min-h-screen w-full bg-white px-6 py-5 text-gray-700">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-gray-200 pb-4">
+        <div>
+          <h1 className="text-xl font-semibold text-slate-800">Status da equipe</h1>
+          <p className="mt-0.5 text-sm text-gray-500">
+            {canManageAll
+              ? "Veja e altere a disponibilidade dos atendentes da conta."
+              : "Altere a sua disponibilidade para receber atendimentos."}
+          </p>
         </div>
-      ) : loadAgentsError ? (
-        <div
-          className="
-            rounded-xl
-            border
-            border-red-200
-            bg-red-50
-            px-6
-            py-8
-            text-center
-            text-sm
-            text-red-700
-          "
-        >
-          {loadAgentsError}
+
+        {!isPending && !isError && (
+          <div className="flex gap-2">
+            <SummaryChip label="disponíveis" value={availableCount} dotClass="bg-green-500" />
+            <SummaryChip label="indisponíveis" value={unavailableCount} dotClass="bg-red-400" />
+          </div>
+        )}
+      </header>
+
+      {isError ? (
+        <div className="mt-5 rounded-lg border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
+          {error instanceof Error ? error.message : "Erro ao carregar dados"}
         </div>
       ) : (
-        <div className="mt-5">
-          <div
-            className="
-              flex
-              w-full
-              justify-between
-              text-xs
-              font-semibold
-              uppercase
-              text-gray-500
-              border-b
-              border-gray-100
-              pb-2
-            "
-          >
-            <span>Colaborador</span>
-            <span>Status</span>
-          </div>
-
-          {filteredUsers.map(user => (
-            <UserCard
-              key={user.id}
-              user={user}
+        <>
+          {canManageAll && (
+            <Filters
+              search={search}
+              setSearch={setSearch}
+              filter={filter}
+              setFilter={setFilter}
+              counts={{
+                todos: users.length,
+                disponivel: availableCount,
+                indisponivel: unavailableCount
+              }}
             />
-          ))}
-        </div>
+          )}
+
+          <section className="mt-4 overflow-hidden rounded-lg border border-gray-200">
+            <div
+              className={`${ROW_GRID} border-b border-gray-200 bg-gray-50 px-5 py-2.5 text-xs font-medium uppercase tracking-wide text-gray-500`}
+            >
+              <span>Colaborador</span>
+              <span className="hidden md:block">Perfil</span>
+              <span className="hidden lg:block">Última alteração</span>
+              <span className="text-right">Status</span>
+            </div>
+
+            {isPending ? (
+              <>
+                <SkeletonRow />
+                <SkeletonRow />
+                <SkeletonRow />
+              </>
+            ) : filteredUsers.length === 0 ? (
+              <div className="px-5 py-10 text-center text-sm text-gray-500">
+                Nenhum colaborador encontrado.
+              </div>
+            ) : (
+              filteredUsers.map(user => <UserCard key={user.id} user={user} />)
+            )}
+          </section>
+        </>
       )}
     </main>
   );

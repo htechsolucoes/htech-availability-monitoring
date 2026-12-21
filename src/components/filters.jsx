@@ -1,118 +1,72 @@
-const Filters = ({
-  search,
-  setSearch,
-  filter,
-  setFilter
-}) => {
-  return (
-    <div className="flex flex-wrap gap-3 mb-4">
+const OPTIONS = [
+  { value: "todos", label: "Todos" },
+  { value: "disponivel", label: "Disponíveis" },
+  { value: "indisponivel", label: "Indisponíveis" }
+];
 
-      <div className="relative flex-1 min-w-[220px]">
+const Filters = ({ search, setSearch, filter, setFilter, counts = {} }) => {
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3">
+      <div className="relative min-w-[240px] flex-1">
         <svg
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
-          className="
-            absolute
-            left-[13px]
-            top-1/2
-            -translate-y-1/2
-            w-4
-            h-4
-            text-gray-400
-            pointer-events-none
-          "
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+          aria-hidden="true"
         >
           <circle cx="11" cy="11" r="7" />
           <path d="m21 21-4.3-4.3" />
         </svg>
 
         <input
-          type="text"
+          type="search"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={e => setSearch(e.target.value)}
           placeholder="Pesquisar colaborador"
-          className="
-            w-full
-            py-[10px]
-            pl-[38px]
-            pr-[14px]
-            border
-            border-gray-200
-            rounded-[9px]
-            bg-white
-            text-[13.5px]
-            text-[#1D2433]
-            placeholder:text-gray-400
-            outline-none
-            focus:border-indigo-500
-          "
+          aria-label="Pesquisar colaborador"
+          className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-gray-400 focus:border-blue-800 focus:ring-2 focus:ring-blue-800/10"
         />
       </div>
 
-      <div className="relative min-w-[220px]">
-        <select
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          className="
-            appearance-none
-            w-full
-            py-[10px]
-            pl-[14px]
-            pr-[34px]
-            border
-            border-gray-200
-            rounded-[9px]
-            bg-white
-            text-[13.5px]
-            text-[#1D2433]
-            outline-none
-            cursor-pointer
-            focus:border-indigo-500
-          "
-        >
-          <option value="todos">
-            Status: Todos
-          </option>
-          
-          <option value="disponivel">
-            Status: Disponíveis
-          </option>
+      <div
+        role="tablist"
+        aria-label="Filtrar por status"
+        className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5"
+      >
+        {OPTIONS.map(option => {
+          const active = filter === option.value;
 
-          <option value="indisponivel">
-            Status: Indisponíveis
-          </option>
-
-
-        </select>
-
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          className="
-            absolute
-            right-[10px]
-            top-1/2
-            -translate-y-1/2
-            w-4
-            h-4
-            text-gray-500
-            pointer-events-none
-          "
-        >
-          <polyline
-            points="6 9 12 15 18 9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setFilter(option.value)}
+              className={`flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition ${
+                active
+                  ? "bg-white font-medium text-blue-800 shadow-sm"
+                  : "text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              {option.label}
+              {counts[option.value] !== undefined && (
+                <span
+                  className={`rounded-full px-1.5 text-xs ${
+                    active ? "bg-blue-50 text-blue-800" : "bg-gray-100 text-gray-500"
+                  }`}
+                >
+                  {counts[option.value]}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
-
     </div>
-  )
-}
+  );
+};
 
-export default Filters
+export default Filters;

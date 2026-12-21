@@ -37,6 +37,8 @@ function normalizeUser(user, me) {
     available: user.available || user.availability,
     isOwner: user.isOwner === true,
     isMe: user.userId === me?.userId,
+    // se quem está usando o app pode ver e alterar todos os atendentes
+    viewerIsAdmin: me?.isAdmin === true,
     since: user.since || null,
     color: user.color || "#3E7BD6",
     updatedAt: user.updatedAt || null
