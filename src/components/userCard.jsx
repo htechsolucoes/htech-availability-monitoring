@@ -32,8 +32,6 @@ function Spinner() {
 }
 
 const UserCard = ({ user }) => {
-  const isAvailable = user.available === "AVAILABLE";
-
   const toggle = useToggleAvailability();
   const { notify } = useNotification();
 
@@ -121,6 +119,11 @@ const UserCard = ({ user }) => {
             "
           >
             {user.name}
+            {user.isMe && (
+              <span className="ml-1.5 text-xs font-normal text-gray-400">
+                (você)
+              </span>
+            )}
           </h3>
 
           <p

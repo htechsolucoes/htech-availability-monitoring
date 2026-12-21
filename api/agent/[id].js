@@ -1,59 +1,51 @@
+// PUT /api/agent/{userId do atendente}
+// Corpo: { availability, accountId, userId }  (accountId e userId de quem está usando)
+// Cada usuário só altera a própria disponibilidade; administradores (ou o dono
+// da conta) alteram a de qualquer atendente da conta.
+import {
+  AVAILABILITY_VALUES,
+  HttpError,
+  isAdmin,
+  publicAgent,
+  resolveRequester,
+  sendError,
+  wts
+} from "../_lib/wts.js";
+
 export default async function handler(req, res) {
-  const { id } = req.query;
-
-  if (req.method === "GET") {
-    try {
-      const response = await fetch(`https://api.wts.chat/core/v1/agent/${id}`, {
-        headers: {
-          "Authorization": `Bearer ${process.env.API_TOKEN}`,
-          "Accept": "application/json"
-        }
-      });
-
-      if (!response.ok) {
-        const text = await response.text();
-        return res.status(response.status).json({ error: text });
-      }
-
-      const data = await response.json();
-      return res.status(200).json(data);
-    } catch (err) {
-      return res.status(500).json({ error: "Erro ao buscar dados do CRM" });
-    }
+  if (req.method !== "PUT") {
+    return res.status(405).json({ error: "Método não permitido" });
   }
 
-  if (req.method === "PUT") {
-    const { availability } = req.body;
+  try {
+    const { id } = req.query;
+    const { availability, accountId, userId } = req.body || {};
 
-    if (!availability) {
-      return res.status(400).json({ error: "availability é obrigatório" });
+    if (!AVAILABILITY_VALUES.includes(availability)) {
+      throw new HttpError(400, "availability deve ser AVAILABLE ou UNAVAILABLE");
     }
 
-    try {
-      const response = await fetch(`https://api.wts.chat/core/v1/agent/${id}`, {
-        method: "PUT",
-        headers: {
-          "Authorization": `Bearer ${process.env.API_TOKEN}`,
-          "Accept": "application/json",
-          "Content-Type": "application/*+json"
-        },
-        body: JSON.stringify({
-          fields: ["Availability"],
-          availability
-        })
-      });
+    const { me, companyAgents } = await resolveRequester(accountId, userId);
 
-      if (!response.ok) {
-        const text = await response.text();
-        return res.status(response.status).json({ error: text });
-      }
+    const target = companyAgents.find(agent => agent.userId === id || agent.id === id);
 
-      const data = await response.json().catch(() => ({}));
-      return res.status(200).json(data);
-    } catch (err) {
-      return res.status(500).json({ error: "Erro ao atualizar status" });
+    if (!target) {
+      throw new HttpError(404, "Atendente não encontrado nesta conta");
     }
+
+    if (!isAdmin(me) && target.userId !== me.userId) {
+      throw new HttpError(403, "Você só pode alterar a sua própria disponibilidade");
+    }
+
+    const updated = await wts(`/agent/${target.userId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/*+json" },
+      body: JSON.stringify({ fields: ["Availability"], availability })
+    });
+
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).json(publicAgent({ ...target, ...updated }));
+  } catch (err) {
+    return sendError(res, err);
   }
-
-  return res.status(405).json({ error: "Método não permitido" });
 }

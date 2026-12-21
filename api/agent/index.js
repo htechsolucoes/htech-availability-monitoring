@@ -1,24 +1,25 @@
-// api/agent/index.js
+// GET /api/agent?accountId=...&userId=...
+// Administradores (ou o dono da conta) recebem todos os atendentes da conta;
+// os demais recebem só o próprio registro.
+import { isAdmin, publicAgent, resolveRequester, sendError } from "../_lib/wts.js";
+
 export default async function handler(req, res) {
+  if (req.method !== "GET") {
+    return res.status(405).json({ error: "Método não permitido" });
+  }
+
   try {
-    const response = await fetch("https://api.wts.chat/core/v1/agent", {
-      headers: {
-        "Authorization": `Bearer ${process.env.API_TOKEN}`,
-        "Accept": "application/json",
-        // A lista da WTS fica em cache do lado deles; sem este cabeçalho ela
-        // devolve a disponibilidade antiga por mais de 1 minuto após um PUT.
-        "Cache-Control": "no-cache"
-      }
+    const { accountId, userId } = req.query;
+    const { me, companyAgents } = await resolveRequester(accountId, userId);
+
+    const visible = isAdmin(me) ? companyAgents : [me];
+
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).json({
+      me: { id: me.id, userId: me.userId, isAdmin: isAdmin(me) },
+      agents: visible.map(publicAgent)
     });
-
-    if (!response.ok) {
-      const text = await response.text();
-      return res.status(response.status).json({ error: text });
-    }
-
-    const data = await response.json();
-    res.status(200).json(data);
   } catch (err) {
-    res.status(500).json({ error: "Erro ao buscar dados do CRM" });
+    return sendError(res, err);
   }
 }

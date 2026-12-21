@@ -1,22 +1,34 @@
-async function request(path) {
+// A plataforma abre o app como /{Id da conta}/{Id do usuário}.
+export function getSession() {
+  const [accountId, userId] = window.location.pathname
+    .split("/")
+    .filter(Boolean)
+    .map(decodeURIComponent);
+
+  return accountId && userId ? { accountId, userId } : null;
+}
+
+async function request(path, options = {}) {
   const response = await fetch(`/api${path}`, {
+    ...options,
     headers: {
-      Accept: "application/json"
+      Accept: "application/json",
+      ...(options.body ? { "Content-Type": "application/json" } : {})
     }
   });
 
-  if (!response.ok) {
-    const bodyText = await response.clone().text().catch(() => "");
+  const data = await response.json().catch(() => null);
 
-    throw new Error(
-      `API request failed: ${response.status} ${response.statusText} - ${bodyText}`
-    );
+  if (!response.ok) {
+    const error = new Error(data?.error || `Erro ${response.status} ao falar com o servidor`);
+    error.status = response.status;
+    throw error;
   }
 
-  return response.json();
+  return data;
 }
 
-function normalizeUser(user) {
+function normalizeUser(user, me) {
   return {
     id: user.id,
     userId: user.userId,
@@ -24,6 +36,7 @@ function normalizeUser(user) {
     profile: translateProfile(user.profile || user.role),
     available: user.available || user.availability,
     isOwner: user.isOwner === true,
+    isMe: user.userId === me?.userId,
     since: user.since || null,
     color: user.color || "#3E7BD6",
     updatedAt: user.updatedAt || null
@@ -40,47 +53,34 @@ function translateProfile(profile) {
   return profiles[profile] || profile || "";
 }
 
-export async function fetchUsers() {
-  const data = await request("/agent");
+function requireSession() {
+  const session = getSession();
 
-  if (!Array.isArray(data)) {
+  if (!session) {
+    throw new Error("Link sem a conta e o usuário. Abra o app pela plataforma.");
+  }
+
+  return session;
+}
+
+// Administradores recebem todos os atendentes da conta; os demais, só o próprio.
+export async function fetchUsers() {
+  const { accountId, userId } = requireSession();
+  const params = new URLSearchParams({ accountId, userId });
+  const data = await request(`/agent?${params}`);
+
+  if (!Array.isArray(data?.agents)) {
     throw new Error("Resposta de usuários inválida");
   }
 
-  return data.map(normalizeUser);
+  return data.agents.map(user => normalizeUser(user, data.me));
 }
 
-export async function updateUserAvailability(userId, availability) {
-  console.log("API - userId:", userId);
-  console.log("API - availability:", availability);
+export async function updateUserAvailability(targetUserId, availability) {
+  const { accountId, userId } = requireSession();
 
-  const response = await fetch(`/api/agent/${userId}`, {
+  return request(`/agent/${encodeURIComponent(targetUserId)}`, {
     method: "PUT",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      availability,
-      fields: ["Availability"]
-    })
+    body: JSON.stringify({ availability, accountId, userId })
   });
-
-  console.log("API - status:", response.status);
-
-  if (!response.ok) {
-    const bodyText = await response.clone().text().catch(() => "");
-
-    console.error("API - erro:", bodyText);
-
-    throw new Error(
-      `API request failed: ${response.status} ${response.statusText} - ${bodyText}`
-    );
-  }
-
-  const data = await response.json().catch(() => ({}));
-
-  console.log("API - resposta:", data);
-
-  return data;
 }
