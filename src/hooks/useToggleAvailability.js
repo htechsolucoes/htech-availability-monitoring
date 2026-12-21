@@ -3,10 +3,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateUserAvailability } from "../services/api";
 import { usersKey } from "./useUsers";
 
+export const toggleAvailabilityKey = ["toggleAvailability"];
+
 export function useToggleAvailability() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: toggleAvailabilityKey,
+
     mutationFn: ({ user, newAvailability }) =>
       updateUserAvailability(user.userId, newAvailability),
 
@@ -37,18 +41,25 @@ export function useToggleAvailability() {
       return { previousUsers };
     },
 
-    onError: (_err, _variables, context) => {
-      if (context?.previousUsers) {
-        queryClient.setQueryData(usersKey, context.previousUsers);
+    onError: (_err, { user }, context) => {
+      // desfaz só o atendente que falhou, sem mexer em outros cliques
+      const before = context?.previousUsers?.find(item => item.id === user.id);
+
+      if (before) {
+        queryClient.setQueryData(usersKey, (oldUsers = []) =>
+          oldUsers.map(item => (item.id === user.id ? before : item))
+        );
       }
+    },
 
-      // erro de verdade: busca o estado real do servidor
-      queryClient.invalidateQueries({ queryKey: usersKey });
+    onSettled: () => {
+      // Quando o último PUT pendente termina (sucesso ou erro), busca o estado
+      // real da WTS. O teste de propagação mostrou que a WTS já devolve o valor
+      // novo logo após o PUT, então esse refetch confirma o clique em vez de
+      // desfazê-lo.
+      if (queryClient.isMutating({ mutationKey: toggleAvailabilityKey }) === 1) {
+        queryClient.invalidateQueries({ queryKey: usersKey });
+      }
     }
-
-    // Sem invalidate no sucesso de propósito: a API do wts.chat leva alguns
-    // segundos pra propagar a mudança, então um refetch imediato traria o
-    // valor antigo e o toggle "voltaria sozinho". O update otimista fica como
-    // fonte da verdade até o próximo refetch natural (refetchInterval / foco).
   });
 }
