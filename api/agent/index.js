@@ -4,7 +4,10 @@ export default async function handler(req, res) {
     const response = await fetch("https://api.wts.chat/core/v1/agent", {
       headers: {
         "Authorization": `Bearer ${process.env.API_TOKEN}`,
-        "Accept": "application/json"
+        "Accept": "application/json",
+        // A lista da WTS fica em cache do lado deles; sem este cabeçalho ela
+        // devolve a disponibilidade antiga por mais de 1 minuto após um PUT.
+        "Cache-Control": "no-cache"
       }
     });
 
