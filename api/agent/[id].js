@@ -5,7 +5,7 @@ export default async function handler(req, res) {
     try {
       const response = await fetch(`https://api.wts.chat/core/v1/agent/${id}`, {
         headers: {
-          "Authorization": process.env.API_TOKEN,
+          "Authorization": `Bearer ${process.env.API_TOKEN}`,
           "Accept": "application/json"
         }
       });
@@ -33,7 +33,7 @@ export default async function handler(req, res) {
       const response = await fetch(`https://api.wts.chat/core/v1/agent/${id}`, {
         method: "PUT",
         headers: {
-          "Authorization": process.env.API_TOKEN,
+          "Authorization": `Bearer ${process.env.API_TOKEN}`,
           "Accept": "application/json",
           "Content-Type": "application/*+json"
         },
