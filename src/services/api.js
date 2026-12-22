@@ -49,7 +49,8 @@ function translateProfile(profile) {
   const profiles = {
     ADMIN: "Administrador",
     AGENT: "Atendente",
-    RESTRICTED_AGENT: "Atendente Restrito"
+    // atendente restrito aparece como atendente comum na tela
+    RESTRICTED_AGENT: "Atendente"
   };
 
   return profiles[profile] || profile || "";

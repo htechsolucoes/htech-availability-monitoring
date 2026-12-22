@@ -13,6 +13,19 @@
   }
 }
 
+/* anel do botão "Meu status" encolhendo até sumir ao desligar */
+@keyframes status-shrink {
+  from {
+    transform: scale(1.17);
+    opacity: 1;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
 @keyframes shrink {
   from {
     transform: scaleX(1);

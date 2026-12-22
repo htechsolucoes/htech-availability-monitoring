@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { useToggleAvailability } from "../hooks/useToggleAvailability";
 import { useNotification } from "../context/notificationContext";
 
@@ -36,10 +38,14 @@ const MyStatus = ({ user }) => {
 
   const isOn = user.available === "AVAILABLE";
 
+  // anel vermelho que encolhe até sumir logo depois de desligar
+  const [shrinking, setShrinking] = useState(false);
+
   function switchAvailability() {
     if (toggle.isPending) return;
 
     const newAvailability = isOn ? "UNAVAILABLE" : "AVAILABLE";
+    setShrinking(newAvailability === "UNAVAILABLE");
 
     toggle.mutate(
       { user, newAvailability },
@@ -89,6 +95,14 @@ const MyStatus = ({ user }) => {
             </>
           )}
 
+          {!isOn && shrinking && (
+            <span
+              aria-hidden="true"
+              onAnimationEnd={() => setShrinking(false)}
+              className="pointer-events-none absolute inset-0 rounded-full bg-[#fde6e6] animate-[status-shrink_0.7s_ease-in_forwards] motion-reduce:hidden"
+            />
+          )}
+
           <button
             type="button"
             onClick={switchAvailability}
@@ -98,7 +112,7 @@ const MyStatus = ({ user }) => {
             className={`relative flex h-full w-full items-center justify-center rounded-full text-white transition-colors focus-visible:outline-3 focus-visible:outline-offset-[6px] focus-visible:outline-blue-800 ${
               isOn
                 ? "bg-green-600 hover:bg-green-700"
-                : "bg-[#dc2626] shadow-[0_0_0_12px_#fde6e6] hover:bg-[#b91c1c]"
+                : "bg-[#dc2626] hover:bg-[#b91c1c]"
             } ${toggle.isPending ? "cursor-wait opacity-80" : "cursor-pointer"}`}
           >
             {toggle.isPending ? <Spinner /> : <PowerIcon />}
