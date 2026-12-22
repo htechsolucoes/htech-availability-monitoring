@@ -15,17 +15,20 @@ function SummaryChip({ label, value, dotClass }) {
   );
 }
 
-function SkeletonRow() {
+// Carregamento neutro: ainda não sabemos se é admin ou atendente,
+// então não mostra título nem tabela de nenhuma das duas telas.
+function LoadingScreen() {
   return (
-    <div className={`${ROW_GRID} animate-pulse border-b border-gray-100 px-5 py-3.5 last:border-b-0`}>
-      <div className="flex items-center gap-3">
-        <div className="h-9 w-9 rounded-full bg-gray-100" />
-        <div className="h-3 w-40 rounded bg-gray-100" />
-      </div>
-      <div className="hidden h-3 w-20 rounded bg-gray-100 md:block" />
-      <div className="hidden h-3 w-24 rounded bg-gray-100 lg:block" />
-      <div className="ml-auto h-7 w-48 rounded-full bg-gray-100" />
-    </div>
+    <main
+      className="flex min-h-screen w-full flex-col items-center justify-center gap-3 bg-white text-gray-500"
+      role="status"
+    >
+      <svg className="h-8 w-8 animate-spin text-gray-400" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z" />
+      </svg>
+      <p className="text-sm">Carregando…</p>
+    </main>
   );
 }
 
@@ -64,8 +67,12 @@ function App() {
     });
 
   // Quem não é admin só vê e altera o próprio status.
+  if (isPending) {
+    return <LoadingScreen />;
+  }
+
   const me = users.find(user => user.isMe);
-  if (!isPending && !isError && !canManageAll && me) {
+  if (!isError && !canManageAll && me) {
     return <MyStatus user={me} />;
   }
 
@@ -81,7 +88,7 @@ function App() {
           </p>
         </div>
 
-        {!isPending && !isError && (
+        {!isError && (
           <div className="flex gap-2">
             <SummaryChip label="disponíveis" value={availableCount} dotClass="bg-green-500" />
             <SummaryChip label="indisponíveis" value={unavailableCount} dotClass="bg-red-400" />
@@ -119,13 +126,7 @@ function App() {
               <span className="text-right">Status</span>
             </div>
 
-            {isPending ? (
-              <>
-                <SkeletonRow />
-                <SkeletonRow />
-                <SkeletonRow />
-              </>
-            ) : filteredUsers.length === 0 ? (
+            {filteredUsers.length === 0 ? (
               <div className="px-5 py-10 text-center text-sm text-gray-500">
                 Nenhum colaborador encontrado.
               </div>

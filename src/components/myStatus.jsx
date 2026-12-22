@@ -99,7 +99,7 @@ const MyStatus = ({ user }) => {
             <span
               aria-hidden="true"
               onAnimationEnd={() => setShrinking(false)}
-              className="pointer-events-none absolute inset-0 rounded-full bg-[#fde6e6] animate-[status-shrink_0.7s_ease-in_forwards] motion-reduce:hidden"
+              className="pointer-events-none absolute inset-0 rounded-full bg-[#fde6e6] animate-[status-shrink_1.6s_linear_forwards] motion-reduce:hidden"
             />
           )}
 
