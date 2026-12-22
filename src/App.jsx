@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import Filters from "./components/filters";
 import UserCard, { ROW_GRID } from "./components/userCard";
+import MyStatus from "./components/myStatus";
 import { useUsers } from "./hooks/useUsers";
 
 function SummaryChip({ label, value, dotClass }) {
@@ -61,6 +62,12 @@ function App() {
 
       return getPriority(a) - getPriority(b) || a.name.localeCompare(b.name, "pt-BR");
     });
+
+  // Quem não é admin só vê e altera o próprio status.
+  const me = users.find(user => user.isMe);
+  if (!isPending && !isError && !canManageAll && me) {
+    return <MyStatus user={me} />;
+  }
 
   return (
     <main className="min-h-screen w-full bg-white px-6 py-5 text-gray-700">
