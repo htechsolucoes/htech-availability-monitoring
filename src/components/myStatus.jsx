@@ -75,23 +75,38 @@ const MyStatus = ({ user }) => {
       </header>
 
       <section className="flex flex-1 flex-col items-center justify-center gap-7 py-10">
-        <button
-          type="button"
-          onClick={switchAvailability}
-          disabled={toggle.isPending}
-          aria-pressed={isOn}
-          aria-label={isOn ? "Desligar: ficar indisponível" : "Ligar: ficar disponível"}
-          className={`flex h-[148px] w-[148px] items-center justify-center rounded-full transition-colors focus-visible:outline-3 focus-visible:outline-offset-[6px] focus-visible:outline-blue-800 ${
-            isOn
-              ? "border border-green-600 bg-green-600 text-white shadow-[0_0_0_12px_#dcfce7,0_0_0_24px_#f0fdf4] hover:bg-green-700"
-              : "border-2 border-gray-300 bg-white text-gray-400 shadow-[0_0_0_12px_#f9fafb] hover:border-gray-400 hover:text-gray-600"
-          } ${toggle.isPending ? "cursor-wait opacity-80" : "cursor-pointer"}`}
-        >
-          {toggle.isPending ? <Spinner /> : <PowerIcon />}
-        </button>
+        <div className="relative flex h-[148px] w-[148px] items-center justify-center">
+          {isOn && (
+            <>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-full bg-green-500/30 animate-[status-pulse_2.4s_ease-out_infinite] motion-reduce:animate-none motion-reduce:scale-[1.16] motion-reduce:opacity-60"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-full bg-green-500/30 animate-[status-pulse_2.4s_ease-out_1.2s_infinite] motion-reduce:hidden"
+              />
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={switchAvailability}
+            disabled={toggle.isPending}
+            aria-pressed={isOn}
+            aria-label={isOn ? "Desligar: ficar indisponível" : "Ligar: ficar disponível"}
+            className={`relative flex h-full w-full items-center justify-center rounded-full text-white transition-colors focus-visible:outline-3 focus-visible:outline-offset-[6px] focus-visible:outline-blue-800 ${
+              isOn
+                ? "bg-green-600 hover:bg-green-700"
+                : "bg-[#dc2626] shadow-[0_0_0_12px_#fde6e6] hover:bg-[#b91c1c]"
+            } ${toggle.isPending ? "cursor-wait opacity-80" : "cursor-pointer"}`}
+          >
+            {toggle.isPending ? <Spinner /> : <PowerIcon />}
+          </button>
+        </div>
 
         <div className="text-center" aria-live="polite">
-          <p className={`text-[22px] font-semibold ${isOn ? "text-green-700" : "text-slate-800"}`}>
+          <p className={`text-[22px] font-semibold ${isOn ? "text-green-700" : "text-[#b91c1c]"}`}>
             {isOn ? "Você está disponível" : "Você está indisponível"}
           </p>
           <p className="mt-1.5 text-sm text-gray-500">
