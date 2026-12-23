@@ -66,6 +66,22 @@ export async function resolveRequester(accountId, userId) {
   }
 
   const companyAgents = agents.filter(agent => agent.companyId === accountId);
+
+  if (companyAgents.length === 0) {
+    throw new HttpError(403, "Conta não encontrada");
+  }
+
+  // Super admin da Htech: não faz parte da conta do cliente, mas vê e altera
+  // todos os atendentes dela. O ID vem da variável SUPER_ADMIN_ID na Vercel.
+  const superAdminId = (process.env.SUPER_ADMIN_ID || "").trim();
+
+  if (superAdminId && userId === superAdminId) {
+    return {
+      me: { id: superAdminId, userId: superAdminId, profile: "ADMIN", isSuperAdmin: true },
+      companyAgents
+    };
+  }
+
   const me = companyAgents.find(
     agent => agent.userId === userId || agent.id === userId
   );
